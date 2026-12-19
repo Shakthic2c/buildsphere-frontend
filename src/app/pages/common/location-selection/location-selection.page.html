@@ -1,0 +1,94 @@
+<ion-content [fullscreen]="true" class="map-ion-content">
+  <div class="map-page-shell">
+    <header class="map-topbar">
+      <button type="button" class="btn-back" (click)="goBack()">
+        ← Back
+      </button>
+      <div class="topbar-title">
+        <h1>Pin Plot Location</h1>
+        <p>Search by area, use GPS, or drag the map pin</p>
+      </div>
+    </header>
+
+    <div class="map-controls-card">
+      <div class="search-bar-row">
+        <div class="search-input-wrap">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            [(ngModel)]="searchQuery"
+            (input)="onSearchInput()"
+            (keyup.enter)="executeSearch()"
+            (focus)="showDropdown = suggestions.length > 0"
+            placeholder="Search area, street, city, or pincode..."
+          />
+          <button
+            type="button"
+            class="btn-search-go"
+            (click)="executeSearch()"
+            [disabled]="searching"
+          >
+            {{ searching ? '...' : 'Search' }}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="btn-gps"
+          (click)="getCurrentLocation()"
+          [disabled]="loadingLocation"
+        >
+          <ion-spinner *ngIf="loadingLocation" name="crescent"></ion-spinner>
+          <span>{{ loadingLocation ? 'Locating...' : '◎ Current GPS' }}</span>
+        </button>
+      </div>
+
+      <div class="map-suggestions" *ngIf="showDropdown">
+        <div class="map-sug-status" *ngIf="searching">
+          <ion-spinner name="dots"></ion-spinner>
+          <span>Searching places...</span>
+        </div>
+        <button
+          type="button"
+          class="map-sug-item"
+          *ngFor="let item of suggestions"
+          (click)="selectSuggestion(item)"
+        >
+          <span>📍</span>
+          <span>{{ item.displayName }}</span>
+        </button>
+        <div class="map-sug-status" *ngIf="!searching && suggestions.length === 0">
+          No matching places found.
+        </div>
+      </div>
+
+      <div class="map-error" *ngIf="errorMessage">{{ errorMessage }}</div>
+    </div>
+
+    <div class="map-frame-wrap">
+      <div id="locationMap" class="map-canvas"></div>
+    </div>
+
+    <footer class="map-footer-card">
+      <div class="selected-info">
+        <span class="pin-badge">📍 Selected Site</span>
+        <p class="selected-address">
+          <ion-spinner *ngIf="resolvingAddress" name="dots"></ion-spinner>
+          {{ resolvingAddress ? 'Fetching address...' : selectedAddress }}
+        </p>
+        <small *ngIf="latitude !== null && longitude !== null">
+          Lat: {{ latitude }} &nbsp;•&nbsp; Lng: {{ longitude }}
+        </small>
+      </div>
+
+      <button
+        type="button"
+        class="btn-confirm"
+        (click)="confirmLocation()"
+        [disabled]="latitude === null || longitude === null"
+      >
+        Confirm Plot Location ✓
+      </button>
+    </footer>
+  </div>
+</ion-content>

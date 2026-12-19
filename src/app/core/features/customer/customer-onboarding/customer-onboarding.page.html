@@ -1,0 +1,302 @@
+<ion-content [fullscreen]="true" class="auth-ion-content">
+  <div class="auth-shell">
+    <!-- Left Branding Panel -->
+    <aside class="auth-brand-panel">
+      <div class="brand-content">
+        <div class="brand-logo">
+          <div class="logo-mark">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M4 26V12L16 4L28 12V26H20V18H12V26H4Z" fill="currentColor" />
+            </svg>
+          </div>
+          <span class="logo-text">BuildSphere</span>
+        </div>
+
+        <div class="brand-hero">
+          <span class="brand-badge">Customer Setup</span>
+          <h1>Let's build something great together.</h1>
+          <p>
+            Tell us your name, contact number, and construction plot address so we can
+            personalize your dashboard and connect you with verified local contractors.
+          </p>
+        </div>
+
+        <div class="brand-stats">
+          <div class="stat-pill">
+            <strong>3 Steps</strong>
+            <span>Quick Setup</span>
+          </div>
+          <div class="stat-pill">
+            <strong>Verified</strong>
+            <span>Site Pinning</span>
+          </div>
+          <div class="stat-pill">
+            <strong>7 Themes</strong>
+            <span>Your Workspace</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Form Panel -->
+    <main class="auth-form-panel">
+      <div class="auth-card onboarding-card">
+        <div class="onboarding-top-row">
+          <div class="mobile-brand">
+            <span class="logo-text-sm">BuildSphere</span>
+          </div>
+
+          <div class="theme-dots" title="Switch Theme">
+            <button
+              *ngFor="let t of themes"
+              type="button"
+              class="theme-dot"
+              [class.active]="currentTheme === t.id"
+              [style.background]="t.palette.primary"
+              [attr.aria-label]="'Switch to ' + t.name"
+              [title]="t.name"
+              (click)="setTheme(t.id)"
+            ></button>
+          </div>
+        </div>
+
+        <div class="card-header">
+          <h2>Complete your profile</h2>
+          <p>Step {{ step }} of 3 — Personal &amp; site details</p>
+        </div>
+
+        <div class="step-progress">
+          <div class="step-item" [class.active]="step >= 1" [class.completed]="step > 1">
+            <span>{{ step > 1 ? '✓' : '1' }}</span>
+            <small>Name</small>
+          </div>
+
+          <div class="step-line" [class.active]="step >= 2"></div>
+
+          <div class="step-item" [class.active]="step >= 2" [class.completed]="step > 2">
+            <span>{{ step > 2 ? '✓' : '2' }}</span>
+            <small>Mobile</small>
+          </div>
+
+          <div class="step-line" [class.active]="step >= 3"></div>
+
+          <div class="step-item" [class.active]="step >= 3">
+            <span>3</span>
+            <small>Plot Location</small>
+          </div>
+        </div>
+
+        <div *ngIf="errorMessage" class="alert-error" role="alert">
+          <span>{{ errorMessage }}</span>
+        </div>
+
+        <form [formGroup]="onboardingForm" (ngSubmit)="submitOnboarding()" novalidate>
+          <!-- STEP 1: NAME -->
+          <div *ngIf="step === 1" class="step-panel">
+            <h3>What should we call you?</h3>
+            <p class="step-description">
+              Enter your full name for project documents and contractor quotes.
+            </p>
+
+            <div class="form-group">
+              <label for="fullName">Full name</label>
+              <input
+                id="fullName"
+                type="text"
+                formControlName="fullName"
+                placeholder="e.g. Aarav Sharma"
+                autocomplete="name"
+                [class.invalid]="onboardingForm.get('fullName')?.touched && onboardingForm.get('fullName')?.invalid"
+              />
+              <small
+                class="field-error"
+                *ngIf="onboardingForm.get('fullName')?.touched && onboardingForm.get('fullName')?.hasError('required')"
+              >
+                Full name is required.
+              </small>
+              <small
+                class="field-error"
+                *ngIf="onboardingForm.get('fullName')?.hasError('maxlength')"
+              >
+                Maximum 150 characters allowed.
+              </small>
+            </div>
+
+            <button type="button" class="btn-primary" (click)="nextStep()">
+              Continue →
+            </button>
+          </div>
+
+          <!-- STEP 2: MOBILE -->
+          <div *ngIf="step === 2" class="step-panel">
+            <h3>Your contact number</h3>
+            <p class="step-description">
+              Contractors and site engineers will use this number for project updates.
+            </p>
+
+            <div class="form-group">
+              <label for="phoneNumber">Mobile number</label>
+              <input
+                id="phoneNumber"
+                type="tel"
+                formControlName="phoneNumber"
+                placeholder="+919876543210"
+                autocomplete="tel"
+                [class.invalid]="onboardingForm.get('phoneNumber')?.touched && onboardingForm.get('phoneNumber')?.invalid"
+              />
+              <small
+                class="field-error"
+                *ngIf="onboardingForm.get('phoneNumber')?.touched && onboardingForm.get('phoneNumber')?.hasError('required')"
+              >
+                Mobile number is required.
+              </small>
+              <small
+                class="field-error"
+                *ngIf="onboardingForm.get('phoneNumber')?.touched && onboardingForm.get('phoneNumber')?.hasError('pattern')"
+              >
+                Enter a valid mobile number (7–15 digits).
+              </small>
+            </div>
+
+            <div class="step-actions">
+              <button type="button" class="btn-secondary" (click)="previousStep()">
+                ← Back
+              </button>
+              <button type="button" class="btn-primary" (click)="nextStep()">
+                Continue →
+              </button>
+            </div>
+          </div>
+
+          <!-- STEP 3: LOCATION & PLOT ADDRESS -->
+          <div *ngIf="step === 3" class="step-panel">
+            <h3>Where is your construction site?</h3>
+            <p class="step-description">
+              Search your current area, enter your mandatory plot address, or pick directly on the map.
+            </p>
+
+            <!-- TEXT BAR 1: CURRENT LOCATION -->
+            <div class="form-group autocomplete-group">
+              <div class="label-row">
+                <label for="currentLocation">Current location / Area</label>
+                <button
+                  type="button"
+                  class="btn-gps-inline"
+                  (click)="detectCurrentLocation()"
+                  [disabled]="detectingGps"
+                >
+                  <ion-spinner *ngIf="detectingGps" name="crescent"></ion-spinner>
+                  <span>{{ detectingGps ? 'Detecting...' : '◎ Detect GPS' }}</span>
+                </button>
+              </div>
+              <input
+                id="currentLocation"
+                type="text"
+                formControlName="currentLocation"
+                placeholder="Type city, area, or locality (e.g. Indiranagar, Bengaluru)"
+                autocomplete="off"
+                (input)="onCurrentLocationInput()"
+                (focus)="showCurrentDropdown = currentSuggestions.length > 0"
+              />
+
+              <div class="suggestions-dropdown" *ngIf="showCurrentDropdown">
+                <div class="suggestion-loading" *ngIf="searchingCurrent">
+                  <ion-spinner name="dots"></ion-spinner>
+                  <span>Searching locations...</span>
+                </div>
+                <button
+                  type="button"
+                  class="suggestion-item"
+                  *ngFor="let item of currentSuggestions"
+                  (click)="selectCurrentSuggestion(item)"
+                >
+                  <span class="sug-pin">📍</span>
+                  <span class="sug-text">{{ item.displayName }}</span>
+                </button>
+                <div
+                  class="suggestion-empty"
+                  *ngIf="!searchingCurrent && currentSuggestions.length === 0"
+                >
+                  No matching locations found.
+                </div>
+              </div>
+            </div>
+
+            <!-- TEXT BAR 2: PLOT / CONSTRUCTION SITE ADDRESS (MANDATORY) -->
+            <div class="form-group autocomplete-group">
+              <label for="plotAddress">
+                Plot / Construction Site Address <span class="required-star">*</span>
+              </label>
+              <input
+                id="plotAddress"
+                type="text"
+                formControlName="plotAddress"
+                placeholder="Enter plot no., street, landmark, and area"
+                autocomplete="street-address"
+                (input)="onPlotAddressInput()"
+                (focus)="showPlotDropdown = plotSuggestions.length > 0"
+                [class.invalid]="onboardingForm.get('plotAddress')?.touched && onboardingForm.get('plotAddress')?.invalid"
+              />
+              <small
+                class="field-error"
+                *ngIf="onboardingForm.get('plotAddress')?.touched && onboardingForm.get('plotAddress')?.hasError('required')"
+              >
+                Plot / site address is mandatory.
+              </small>
+              <small
+                class="field-error"
+                *ngIf="onboardingForm.get('plotAddress')?.touched && onboardingForm.get('plotAddress')?.hasError('minlength')"
+              >
+                Please enter a complete plot or site address (at least 5 characters).
+              </small>
+
+              <div class="suggestions-dropdown" *ngIf="showPlotDropdown">
+                <div class="suggestion-loading" *ngIf="searchingPlot">
+                  <ion-spinner name="dots"></ion-spinner>
+                  <span>Fetching matching site locations...</span>
+                </div>
+                <button
+                  type="button"
+                  class="suggestion-item"
+                  *ngFor="let item of plotSuggestions"
+                  (click)="selectPlotSuggestion(item)"
+                >
+                  <span class="sug-pin">🏗️</span>
+                  <span class="sug-text">{{ item.displayName }}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- SELECTED COORDINATES BADGE -->
+            <div class="coords-pill" *ngIf="latitude !== null && longitude !== null">
+              <span class="coords-check">✓</span>
+              <span>
+                Pinned coordinates: <strong>{{ latitude }}, {{ longitude }}</strong>
+              </span>
+            </div>
+
+            <!-- MAP OPTION UNDER TEXT BOXES -->
+            <button type="button" class="btn-location" (click)="openLocationPicker()">
+              <span>🗺️</span>
+              <span>{{ latitude !== null ? 'Adjust Plot Location on Map' : 'Select Plot Location on Map' }}</span>
+            </button>
+
+            <div class="step-actions">
+              <button type="button" class="btn-secondary" (click)="previousStep()">
+                ← Back
+              </button>
+              <button type="submit" class="btn-primary" [disabled]="isLoading">
+                <ion-spinner *ngIf="isLoading" name="crescent"></ion-spinner>
+                <span>{{ isLoading ? 'Saving...' : 'Complete & Continue' }}</span>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <p class="onboarding-footer">
+          Your site details are encrypted and used only for your construction projects.
+        </p>
+      </div>
+    </main>
+  </div>
+</ion-content>

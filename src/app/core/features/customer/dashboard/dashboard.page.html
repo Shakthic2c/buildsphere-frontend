@@ -1,0 +1,633 @@
+<ion-content [fullscreen]="true" class="dashboard-ion-content">
+  <div class="app-layout" [class.sidebar-collapsed]="sidebarCollapsed">
+    <!-- Mobile Backdrop -->
+    <div
+      class="mobile-backdrop"
+      *ngIf="mobileSidebarOpen"
+      (click)="toggleMobileSidebar()"
+    ></div>
+
+    <!-- Role-Based Sidebar (Desktop & Slide-out Drawer) -->
+    <aside class="sidebar" [class.mobile-open]="mobileSidebarOpen">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M4 26V12L16 4L28 12V26H20V18H12V26H4Z" fill="currentColor" />
+            </svg>
+          </div>
+          <span class="brand-name" *ngIf="!sidebarCollapsed">BuildSphere</span>
+        </div>
+        <button
+          type="button"
+          class="collapse-btn"
+          (click)="toggleSidebar()"
+          aria-label="Toggle sidebar"
+        >
+          {{ sidebarCollapsed ? '»' : '«' }}
+        </button>
+      </div>
+
+      <div class="role-pill" *ngIf="!sidebarCollapsed">
+        <span>{{ isAdmin ? 'ADMIN PORTAL' : 'CUSTOMER PORTAL' }}</span>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Main Navigation">
+        <div class="nav-group" *ngFor="let item of menuItems">
+          <button
+            type="button"
+            class="nav-item"
+            [class.active]="activeMenuId === item.id"
+            (click)="selectMenu(item)"
+          >
+            <span class="nav-dot"></span>
+            <span class="nav-label" *ngIf="!sidebarCollapsed">{{ item.label }}</span>
+            <span
+              class="nav-chevron"
+              *ngIf="!sidebarCollapsed && item.submenus?.length"
+              [class.open]="expandedMenus.has(item.id)"
+            >
+              ›
+            </span>
+          </button>
+
+          <div
+            class="submenu-list"
+            *ngIf="!sidebarCollapsed && item.submenus?.length && expandedMenus.has(item.id)"
+          >
+            <button
+              type="button"
+              class="submenu-item"
+              *ngFor="let sub of item.submenus"
+              [class.active]="activeMenuId === item.id && activeSubmenuId === sub.id"
+              (click)="selectSubmenu(item, sub.id, $event)"
+            >
+              {{ sub.label }}
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-mini" *ngIf="!sidebarCollapsed">
+          <div class="avatar">{{ userInitials }}</div>
+          <div class="user-meta">
+            <strong>{{ displayName }}</strong>
+            <span>{{ isAdmin ? 'Administrator' : 'Customer' }}</span>
+          </div>
+        </div>
+        <button type="button" class="logout-btn" (click)="logout()" [disabled]="isLoggingOut">
+          <ion-spinner *ngIf="isLoggingOut" name="crescent"></ion-spinner>
+          <span *ngIf="!sidebarCollapsed">{{ isLoggingOut ? 'Signing out...' : 'Logout' }}</span>
+          <span *ngIf="sidebarCollapsed">⎋</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <!-- Desktop Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button
+            type="button"
+            class="mobile-menu-btn"
+            (click)="toggleMobileSidebar()"
+            aria-label="Open menu"
+          >
+            ☰
+          </button>
+          <div class="breadcrumb">
+            <span class="crumb-root">{{ activeMenuLabel }}</span>
+            <span class="crumb-sep" *ngIf="activeSubmenuLabel">/</span>
+            <span class="crumb-sub" *ngIf="activeSubmenuLabel">{{ activeSubmenuLabel }}</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="action-chip" (click)="openSettings()">
+            <span>🎨</span>
+            <span>Themes &amp; Layouts</span>
+          </button>
+          <div class="user-chip">
+            <div class="avatar-sm">{{ userInitials }}</div>
+            <span class="user-name-top">{{ displayName }}</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-body">
+        <!-- SETTINGS / THEME & STRUCTURAL LAYOUT CUSTOMIZATION VIEW -->
+        <section *ngIf="activeMenuId === 'settings'" class="settings-section">
+          <div class="section-header">
+            <div>
+              <h1>Theme &amp; Layout Customization</h1>
+              <p>
+                Choose from {{ themes.length }} color themes and {{ layouts.length }} structural
+                layouts. Changes apply immediately across BuildSphere.
+              </p>
+            </div>
+          </div>
+
+          <h2 class="subsection-title">Color Themes ({{ themes.length }})</h2>
+          <div class="theme-grid">
+            <button
+              type="button"
+              class="theme-card bs-card"
+              *ngFor="let theme of themes"
+              [class.selected]="currentTheme === theme.id"
+              (click)="selectTheme(theme.id)"
+            >
+              <div class="theme-preview" [style.background]="theme.palette.background">
+                <div class="preview-sidebar" [style.background]="theme.palette.primary"></div>
+                <div class="preview-body">
+                  <div class="preview-bar" [style.background]="theme.palette.surface"></div>
+                  <div class="preview-cards">
+                    <span [style.background]="theme.palette.surface"></span>
+                    <span [style.background]="theme.palette.surface"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="theme-info">
+                <div class="theme-title-row">
+                  <strong>{{ theme.name }}</strong>
+                  <span class="active-badge" *ngIf="currentTheme === theme.id">Active</span>
+                </div>
+                <p>{{ theme.description }}</p>
+                <div class="palette-dots">
+                  <span [style.background]="theme.palette.primary" title="Primary"></span>
+                  <span [style.background]="theme.palette.secondary" title="Secondary"></span>
+                  <span [style.background]="theme.palette.background" title="Background"></span>
+                  <span [style.background]="theme.palette.surface" title="Surface"></span>
+                </div>
+              </div>
+            </button>
+          </div>
+
+          <h2 class="subsection-title">Structural Layouts</h2>
+          <div class="layout-grid">
+            <button
+              type="button"
+              class="layout-card bs-card"
+              *ngFor="let layout of layouts"
+              [class.selected]="currentLayout === layout.id"
+              (click)="selectLayout(layout.id)"
+            >
+              <div class="layout-header">
+                <strong>{{ layout.name }}</strong>
+                <span class="active-badge" *ngIf="currentLayout === layout.id">Active</span>
+              </div>
+              <p>{{ layout.description }}</p>
+            </button>
+          </div>
+        </section>
+
+        <!-- NEARBY SHOPS / PROVIDERS RESULTS VIEW (SHARED DESKTOP + MOBILE) -->
+        <section *ngIf="activeMenuId !== 'settings' && selectedCategory" class="nearby-results-section">
+          <div class="results-header-bar">
+            <button type="button" class="results-back-btn" (click)="closeCategory()">
+              ← Back
+            </button>
+            <div class="results-title-wrap">
+              <h2>{{ selectedCategory.title }}</h2>
+              <button type="button" class="plot-loc-chip" (click)="editPlotLocation()">
+                📍 {{ shortPlotAddress }}
+              </button>
+            </div>
+          </div>
+
+          <div class="results-promo-banner">
+            <div class="promo-copy">
+              <strong>Verified local partners near your plot</strong>
+              <span>Compare rates, check distance, and request instant quotations</span>
+            </div>
+            <div class="radius-pills">
+              <button
+                type="button"
+                *ngFor="let r of [5, 10, 20]"
+                [class.active]="selectedRadiusKm === r"
+                (click)="changeRadius(r)"
+              >
+                {{ r }} km
+              </button>
+            </div>
+          </div>
+
+          <div class="results-count-row">
+            <strong>
+              {{ loadingListings ? 'Searching nearby...' : nearbyListings.length + ' results for ' + selectedCategory.title }}
+            </strong>
+            <small>Around {{ shortPlotAddress }}</small>
+          </div>
+
+          <div class="alert-enquiry" *ngIf="enquirySuccessMsg">{{ enquirySuccessMsg }}</div>
+
+          <div class="listings-loading" *ngIf="loadingListings">
+            <ion-spinner name="crescent"></ion-spinner>
+            <span>Fetching nearby shops &amp; professionals around your plot...</span>
+          </div>
+
+          <div class="listings-grid" *ngIf="!loadingListings">
+            <article class="listing-card bs-card" *ngFor="let item of nearbyListings">
+              <div class="listing-top">
+                <div class="listing-thumb" [style.background]="selectedCategory.accentBg">
+                  <span>{{ selectedCategory.icon }}</span>
+                  <small class="rating-pill">★ {{ item.rating }}</small>
+                </div>
+
+                <div class="listing-details">
+                  <div class="listing-name-row">
+                    <h3>{{ item.name }}</h3>
+                    <button
+                      type="button"
+                      class="wish-heart"
+                      [class.saved]="wishlistIds.has(item.id)"
+                      (click)="toggleWishlist(item)"
+                      aria-label="Save to wishlist"
+                    >
+                      {{ wishlistIds.has(item.id) ? '♥' : '♡' }}
+                    </button>
+                  </div>
+                  <p class="listing-addr">📍 {{ item.address }}</p>
+                  <p class="listing-meta">{{ item.highlightLine1 }}</p>
+                  <p class="listing-meta-sub">{{ item.highlightLine2 }}</p>
+                </div>
+              </div>
+
+              <div class="listing-actions-row">
+                <button
+                  type="button"
+                  class="icon-action call"
+                  (click)="callListing(item)"
+                  title="Call"
+                >
+                  📞
+                </button>
+                <button
+                  type="button"
+                  class="icon-action whatsapp"
+                  (click)="whatsappListing(item)"
+                  title="WhatsApp"
+                >
+                  💬
+                </button>
+                <button
+                  type="button"
+                  class="icon-action map"
+                  (click)="openMapDirections(item)"
+                  title="Directions on Map"
+                >
+                  📍
+                </button>
+                <button
+                  type="button"
+                  class="btn-enquire"
+                  (click)="enquireListing(item)"
+                >
+                  Enquire
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- DESKTOP DEFAULT DASHBOARD OVERVIEW (UNCHANGED ON DESKTOP) -->
+        <section
+          *ngIf="activeMenuId !== 'settings' && !selectedCategory"
+          class="dashboard-section desktop-only-dashboard"
+        >
+          <div class="welcome-banner bs-card">
+            <div class="welcome-text">
+              <span class="welcome-badge">
+                {{ isAdmin ? 'Platform Administration' : 'Customer Workspace' }}
+              </span>
+              <h1>Welcome back, {{ displayName }}</h1>
+              <p>
+                {{
+                  isAdmin
+                    ? 'Monitor platform-wide construction projects, user verifications, quotations, and financial activity.'
+                    : 'Track your active construction projects, review contractor quotations, and discover verified shops & professionals near your plot.'
+                }}
+              </p>
+            </div>
+            <div class="welcome-actions">
+              <button type="button" class="btn-solid" (click)="openSettings()">
+                Customize Theme ({{ themes.length }})
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Summary Cards -->
+          <div class="stats-grid">
+            <div class="stat-card bs-card" *ngFor="let stat of stats">
+              <div class="stat-top">
+                <span class="stat-label">{{ stat.label }}</span>
+                <span class="stat-dot" [style.background]="stat.accent"></span>
+              </div>
+              <div class="stat-value">{{ stat.value }}</div>
+              <div class="stat-bottom">
+                <span class="stat-sub">{{ stat.subtitle }}</span>
+                <span class="stat-trend">{{ stat.trend }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Desktop Marketplace Quick Discovery (Customer) -->
+          <div class="panel bs-card desktop-marketplace-panel" *ngIf="!isAdmin">
+            <div class="panel-header">
+              <h3>Discover Near Your Plot ({{ shortPlotAddress }})</h3>
+              <button type="button" class="panel-link-btn" (click)="editPlotLocation()">
+                📍 Change Plot
+              </button>
+            </div>
+            <div class="desktop-cat-grid">
+              <button
+                type="button"
+                class="desktop-cat-card"
+                *ngFor="let cat of categories"
+                (click)="openCategory(cat)"
+              >
+                <div class="cat-icon-box" [style.background]="cat.accentBg">{{ cat.icon }}</div>
+                <div class="cat-text">
+                  <strong>{{ cat.title }}</strong>
+                  <small>{{ cat.subtitle }}</small>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Two-Column Workspace Content -->
+          <div class="content-grid">
+            <div class="panel bs-card">
+              <div class="panel-header">
+                <h3>{{ activeMenuLabel }} — {{ activeSubmenuLabel || 'Overview' }}</h3>
+                <span class="panel-tag">Ready</span>
+              </div>
+              <div class="empty-state">
+                <div class="empty-icon">🏗️</div>
+                <h4>Connected to BuildSphere Architecture</h4>
+                <p>
+                  This module is mapped to your
+                  <strong>{{ isAdmin ? 'ADMIN' : 'CUSTOMER' }}</strong> role permissions.
+                  Connect live data from your Spring Boot microservices as you enable each service.
+                </p>
+              </div>
+            </div>
+
+            <div class="panel bs-card">
+              <div class="panel-header">
+                <h3>Quick Actions</h3>
+              </div>
+              <div class="quick-actions-list">
+                <button type="button" class="qa-btn" (click)="openSettings()">
+                  <span>🎨</span>
+                  <div>
+                    <strong>Switch Global Theme &amp; Layout</strong>
+                    <small>{{ themes.length }} curated light &amp; dark themes</small>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  class="qa-btn"
+                  *ngFor="let item of menuItems.slice(1, 4)"
+                  (click)="selectMenu(item)"
+                >
+                  <span>📌</span>
+                  <div>
+                    <strong>{{ item.label }}</strong>
+                    <small>{{ item.submenus?.[0]?.label || 'Open module' }}</small>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MOBILE SCREENSHOT-STYLE HOME & TAB VIEWS (VISIBLE ONLY ON MOBILE <= 768px) -->
+        <section
+          *ngIf="activeMenuId !== 'settings' && !selectedCategory"
+          class="mobile-app-shell"
+        >
+          <!-- MOBILE TAB: HOME -->
+          <div *ngIf="activeMobileTab === 'home'" class="mobile-home-view">
+            <div class="mobile-search-header">
+              <button type="button" class="mobile-loc-bar" (click)="editPlotLocation()">
+                <span>📍 {{ shortPlotAddress }}</span>
+                <small>Change ▾</small>
+              </button>
+
+              <div class="mobile-search-box">
+                <span class="m-search-ico">🔍</span>
+                <input
+                  type="text"
+                  [(ngModel)]="searchQuery"
+                  placeholder="What are you looking for?"
+                />
+              </div>
+            </div>
+
+            <!-- Promo Banner Slider -->
+            <div class="mobile-promo-strip">
+              <div class="promo-slide primary-slide">
+                <div class="promo-text">
+                  <strong>Grow your dream home</strong>
+                  <span>Find verified builders, engineers &amp; material shops near your plot</span>
+                </div>
+                <span class="promo-emoji">🏗️</span>
+              </div>
+              <div class="promo-slide secondary-slide" (click)="openSettings()">
+                <div class="promo-text">
+                  <strong>Customize Theme</strong>
+                  <span>{{ themes.length }} themes &amp; layouts</span>
+                </div>
+                <span class="promo-emoji">🎨</span>
+              </div>
+            </div>
+
+            <!-- 2-Column Category Grid (Screenshot Style) -->
+            <div class="mobile-category-grid">
+              <button
+                type="button"
+                class="m-cat-card bs-card"
+                *ngFor="let cat of filteredCategories"
+                (click)="openCategory(cat)"
+              >
+                <div class="m-cat-visual" [style.background]="cat.accentBg">
+                  <span class="m-cat-emoji">{{ cat.icon }}</span>
+                  <span class="m-cat-badge">{{ cat.badge }}</span>
+                </div>
+                <div class="m-cat-title">{{ cat.title }}</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- MOBILE TAB: ACCOUNT -->
+          <div *ngIf="activeMobileTab === 'account'" class="mobile-tab-panel">
+            <div class="bs-card m-account-card">
+              <div class="m-acc-top">
+                <div class="avatar">{{ userInitials }}</div>
+                <div>
+                  <h3>{{ displayName }}</h3>
+                  <p>{{ user?.email }}</p>
+                </div>
+              </div>
+              <div class="m-acc-plot">
+                <strong>Pinned Plot Location</strong>
+                <p>📍 {{ plotAddress }}</p>
+                <button type="button" class="m-outline-btn" (click)="editPlotLocation()">
+                  Update Plot Location
+                </button>
+              </div>
+              <button type="button" class="m-outline-btn" (click)="openSettings()">
+                🎨 Themes &amp; Structural Layouts ({{ themes.length }})
+              </button>
+              <button type="button" class="m-logout-btn" (click)="logout()" [disabled]="isLoggingOut">
+                {{ isLoggingOut ? 'Signing out...' : 'Sign Out' }}
+              </button>
+            </div>
+          </div>
+
+          <!-- MOBILE TAB: + ADD REQUIREMENT -->
+          <div *ngIf="activeMobileTab === 'add'" class="mobile-tab-panel">
+            <div class="bs-card m-form-card">
+              <h3>Post Construction Requirement</h3>
+              <p>Nearby contractors &amp; material shops around {{ shortPlotAddress }} will send quotes.</p>
+
+              <div class="alert-enquiry" *ngIf="reqSubmitted">
+                Requirement posted! Nearby verified providers will respond with quotations.
+              </div>
+
+              <div class="m-field">
+                <label>What do you need?</label>
+                <input
+                  type="text"
+                  [(ngModel)]="reqTitle"
+                  placeholder="e.g. 30x40 G+2 house construction or 200 bags cement"
+                />
+              </div>
+              <div class="m-field">
+                <label>Estimated Budget (₹)</label>
+                <input type="text" [(ngModel)]="reqBudget" placeholder="e.g. ₹65 Lakhs" />
+              </div>
+              <div class="m-field">
+                <label>Construction Type</label>
+                <select [(ngModel)]="reqFloors">
+                  <option value="G">Ground Floor</option>
+                  <option value="G+1">G+1 Residential</option>
+                  <option value="G+2">G+2 Residential</option>
+                  <option value="Renovation">Renovation / Remodeling</option>
+                </select>
+              </div>
+              <button type="button" class="btn-solid m-full-btn" (click)="submitQuickRequirement()">
+                Submit Requirement
+              </button>
+            </div>
+          </div>
+
+          <!-- MOBILE TAB: MY OFFERS -->
+          <div *ngIf="activeMobileTab === 'offers'" class="mobile-tab-panel">
+            <div class="bs-card m-offers-card">
+              <h3>Construction Packages &amp; Offers</h3>
+              <p>Standardized per sq.ft packages near {{ shortPlotAddress }}</p>
+              <div class="offer-row">
+                <div>
+                  <strong>Basic Construction</strong>
+                  <small>Standard cement, steel &amp; vitrified flooring</small>
+                </div>
+                <span class="offer-price">₹1,700/sq.ft</span>
+              </div>
+              <div class="offer-row">
+                <div>
+                  <strong>Standard Construction</strong>
+                  <small>UltraTech/ACC, Fe550D steel &amp; teak main door</small>
+                </div>
+                <span class="offer-price">₹1,950/sq.ft</span>
+              </div>
+              <div class="offer-row">
+                <div>
+                  <strong>Premium Construction</strong>
+                  <small>Jaquar fittings, granite &amp; 10-year warranty</small>
+                </div>
+                <span class="offer-price">₹2,300/sq.ft</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- MOBILE TAB: WISHLIST -->
+          <div *ngIf="activeMobileTab === 'wishlist'" class="mobile-tab-panel">
+            <div class="bs-card m-offers-card">
+              <h3>Saved Shops &amp; Providers ({{ savedWishlist.length }})</h3>
+              <p *ngIf="savedWishlist.length === 0">
+                Tap ♡ on any shop or civil engineer to save them here.
+              </p>
+              <div class="offer-row" *ngFor="let w of savedWishlist">
+                <div>
+                  <strong>{{ w.name }}</strong>
+                  <small>{{ w.address }}</small>
+                </div>
+                <button type="button" class="m-mini-btn" (click)="openMapDirections(w)">
+                  Map
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- MOBILE BOTTOM NAVIGATION BAR (HIDDEN ON DESKTOP, SHOWN ONLY ON MOBILE <= 768px) -->
+    <nav class="mobile-bottom-nav" aria-label="Mobile Navigation" *ngIf="!isAdmin">
+      <button
+        type="button"
+        class="bnav-item"
+        [class.active]="activeMobileTab === 'home'"
+        (click)="setMobileTab('home')"
+      >
+        <span class="bnav-icon">🏠</span>
+        <span class="bnav-label">Home</span>
+      </button>
+
+      <button
+        type="button"
+        class="bnav-item"
+        [class.active]="activeMobileTab === 'account'"
+        (click)="setMobileTab('account')"
+      >
+        <span class="bnav-icon">👤</span>
+        <span class="bnav-label">Account</span>
+      </button>
+
+      <button
+        type="button"
+        class="bnav-add-btn"
+        [class.active]="activeMobileTab === 'add'"
+        (click)="setMobileTab('add')"
+        aria-label="Add Requirement"
+      >
+        <span class="bnav-plus">+</span>
+        <span class="bnav-add-label">Add</span>
+      </button>
+
+      <button
+        type="button"
+        class="bnav-item"
+        [class.active]="activeMobileTab === 'offers'"
+        (click)="setMobileTab('offers')"
+      >
+        <span class="bnav-icon">🏷️</span>
+        <span class="bnav-label">My Offers</span>
+      </button>
+
+      <button
+        type="button"
+        class="bnav-item"
+        [class.active]="activeMobileTab === 'wishlist'"
+        (click)="setMobileTab('wishlist')"
+      >
+        <span class="bnav-icon">🤍</span>
+        <span class="bnav-label">Wishlist</span>
+      </button>
+    </nav>
+  </div>
+</ion-content>

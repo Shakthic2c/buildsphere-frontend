@@ -1,0 +1,136 @@
+@use '../login/login.page.scss';
+
+@keyframes popupPop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.popup-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.popup-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--bs-bg-surface);
+  border: 1px solid var(--bs-border);
+  border-radius: var(--bs-radius-lg);
+  box-shadow: var(--bs-shadow-lg);
+  padding: 26px 24px;
+  text-align: center;
+  animation: popupPop 0.2s ease-out;
+
+  .popup-icon {
+    font-size: 2rem;
+    margin-bottom: 10px;
+  }
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--bs-text-primary);
+  }
+
+  p {
+    margin: 0 0 20px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--bs-text-secondary);
+    overflow-wrap: anywhere;
+  }
+}
+
+.popup-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.popup-btn-secondary,
+.popup-btn-primary {
+  padding: 11px 14px;
+  border-radius: var(--bs-radius-sm);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.popup-btn-secondary {
+  border: 1px solid var(--bs-border);
+  background: var(--bs-bg-input);
+  color: var(--bs-text-primary);
+}
+
+.popup-btn-primary {
+  border: none;
+  background: var(--bs-primary);
+  color: var(--bs-text-on-primary);
+}
+
+.name-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.strength-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+
+  .strength-track {
+    flex: 1;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--bs-border);
+    overflow: hidden;
+  }
+
+  .strength-fill {
+    height: 100%;
+    transition: width 0.25s ease, background-color 0.25s ease;
+  }
+
+  span {
+    font-size: 0.76rem;
+    font-weight: 600;
+  }
+}
+
+input[type='tel'] {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--bs-radius-sm);
+  border: 1px solid var(--bs-border);
+  background: var(--bs-bg-input);
+  color: var(--bs-text-primary);
+  font-size: 0.95rem;
+  outline: none;
+
+  &:focus {
+    border-color: var(--bs-border-focus);
+    box-shadow: 0 0 0 3px var(--bs-primary-soft);
+  }
+}
+
+@media (max-width: 520px) {
+  .name-grid {
+    grid-template-columns: 1fr;
+  }
+}
